@@ -1,0 +1,1086 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Yozily — Social prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;background:#eceae6;font-family:'Poppins',sans-serif;}
+  *{box-sizing:border-box;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+  @keyframes liveRing{0%{box-shadow:0 0 0 0 rgba(237,28,36,.5)}70%{box-shadow:0 0 0 10px rgba(237,28,36,0)}100%{box-shadow:0 0 0 0 rgba(237,28,36,0)}}
+  .scr::-webkit-scrollbar{display:none;}
+  .scr{-ms-overflow-style:none;scrollbar-width:none;}
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>window.TWEAKS=/*EDITMODE-BEGIN*/{
+  "accent": "indigo",
+  "density": "cozy"
+}/*EDITMODE-END*/;</script>
+<script type="text/babel" data-presets="react">
+// ─── TOKENS ───────────────────────────────────────────────
+const C = {
+  teal:'rgb(18,140,126)', tealSoft:'rgba(18,140,126,0.12)', tealRing:'rgba(18,140,126,0.8)',
+  ink:'rgb(38,50,56)', indigo:'rgb(32,34,68)', muted:'rgb(151,151,151)',
+  bg:'#fff', surface:'rgb(244,244,244)', hair:'rgb(232,232,232)',
+  red:'rgb(237,28,36)',
+};
+const TWEAKS = window.TWEAKS||{accent:'teal',density:'cozy'};
+const ACCENTS = {
+  teal:{base:'rgb(18,140,126)',soft:'rgba(18,140,126,0.12)',ring:'rgba(18,140,126,0.8)'},
+  indigo:{base:'rgb(70,59,206)',soft:'rgba(70,59,206,0.12)',ring:'rgba(70,59,206,0.8)'},
+  coral:{base:'rgb(232,94,84)',soft:'rgba(232,94,84,0.12)',ring:'rgba(232,94,84,0.8)'},
+};
+
+// ─── AVATARS (Unsplash) ────────────────────────────────────
+const AV = [
+  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&q=80',
+  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&q=80',
+  'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=80&q=80',
+  'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80&q=80',
+  'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&q=80',
+  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=80&q=80',
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&q=80',
+];
+const POSTS_IMG = [
+  'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=80',
+  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=400&q=80',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=80',
+  'https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?w=400&q=80',
+];
+const ME = AV[0];
+
+// ─── DATA ─────────────────────────────────────────────────
+const STORIES = [
+  {id:0,name:'You',av:ME,unseen:false},
+  {id:1,name:'Lena',av:AV[1],unseen:true,img:POSTS_IMG[0]},
+  {id:2,name:'James',av:AV[2],unseen:true,img:POSTS_IMG[1]},
+  {id:3,name:'Anya',av:AV[3],unseen:true,img:POSTS_IMG[2]},
+  {id:4,name:'Tom',av:AV[4],unseen:true,img:POSTS_IMG[3]},
+  {id:5,name:'Sara',av:AV[5],unseen:false,img:POSTS_IMG[0]},
+];
+const FEED_INIT = [
+  {id:1,user:'Lena Moore',av:AV[1],time:'2 min ago',img:POSTS_IMG[0],caption:'Golden hour in the mountains 🏔️',likes:247,comments:18,liked:false,saved:false},
+  {id:2,user:'James Park',av:AV[2],time:'15 min ago',img:POSTS_IMG[1],caption:'Weekend escape ✈️ somewhere beautiful',likes:512,comments:34,liked:false,saved:false},
+  {id:3,user:'Anya Bell',av:AV[3],time:'1 hr ago',img:POSTS_IMG[2],caption:'Homemade pasta night 🍝',likes:89,comments:7,liked:false,saved:false},
+  {id:4,user:'Tom Reed',av:AV[4],time:'3 hr ago',img:POSTS_IMG[3],caption:'Morning surf session 🏄',likes:330,comments:22,liked:false,saved:false},
+];
+const CHATS_INIT = [
+  {id:1,name:'Lena Moore',av:AV[1],last:'See you there!',time:'2m',unread:3,online:true},
+  {id:2,name:'James Park',av:AV[2],last:'That looks amazing 🔥',time:'14m',unread:0,online:true},
+  {id:3,name:'Anya Bell',av:AV[3],last:'Thanks for sharing!',time:'1h',unread:1,online:false},
+  {id:4,name:'Tom Reed',av:AV[4],last:'See you at 6pm',time:'3h',unread:0,online:false},
+  {id:5,name:'Sara Lim',av:AV[5],last:'Loved the photo!',time:'1d',unread:0,online:true},
+];
+const USERS = [
+  {id:1,name:'Lena Moore',av:AV[1],handle:'lena.moore',mutual:12},
+  {id:2,name:'James Park',av:AV[2],handle:'james.p',mutual:5},
+  {id:3,name:'Anya Bell',av:AV[3],handle:'anyabell',mutual:8},
+  {id:4,name:'Tom Reed',av:AV[4],handle:'tomreed',mutual:2},
+  {id:5,name:'Sara Lim',av:AV[5],handle:'saralim',mutual:15},
+  {id:6,name:'Mike Chen',av:AV[6],handle:'mikechen',mutual:3},
+  {id:7,name:'Ray Davis',av:AV[7],handle:'raydavis',mutual:0},
+];
+const NOTIFS = [
+  {id:1,av:AV[1],text:'Lena Moore liked your photo.',time:'2 min ago',read:false},
+  {id:2,av:AV[2],text:'James Park commented: "Amazing shot!"',time:'15 min ago',read:false},
+  {id:3,av:AV[3],text:'Anya Bell started following you.',time:'42 min ago',read:false},
+  {id:4,av:AV[4],text:'Tom Reed liked your post.',time:'1 hr ago',read:true},
+  {id:5,av:AV[5],text:'Sara Lim mentioned you in a comment.',time:'3 hr ago',read:true},
+  {id:6,av:AV[6],text:'Mike Chen sent you a follow request.',time:'Yesterday',read:true},
+];
+const FOLLOW_REQS = [
+  {id:1,name:'Riyadh Islam',av:AV[6],handle:'riyadh.i',mutual:7},
+  {id:2,name:'Kawsar Ahmed',av:AV[7],handle:'kawsar.a',mutual:3},
+  {id:3,name:'Monir Hassan',av:AV[0],handle:'monir.h',mutual:12},
+  {id:4,name:'Siam Hossain',av:AV[1],handle:'siam.h',mutual:1},
+  {id:5,name:'Robin Mia',av:AV[2],handle:'robin.m',mutual:5},
+];
+const THREAD_INIT = [
+  {id:1,me:false,text:'Hey! Loved your last post 🌄',time:'10:02 AM',status:'read'},
+  {id:2,me:true,text:'Thanks so much! It was an incredible view.',time:'10:04 AM',status:'read'},
+  {id:3,me:false,text:'Where was that?',time:'10:05 AM',status:'read'},
+  {id:4,me:true,text:'Patagonia! Totally worth the hike.',time:'10:07 AM',status:'delivered'},
+];
+const SEARCH_GRID = [
+  POSTS_IMG[0],POSTS_IMG[1],POSTS_IMG[2],POSTS_IMG[3],
+  POSTS_IMG[1],POSTS_IMG[2],POSTS_IMG[0],POSTS_IMG[3],
+  POSTS_IMG[3],POSTS_IMG[0],POSTS_IMG[2],POSTS_IMG[1],
+];
+
+// ─── ICONS ────────────────────────────────────────────────
+const Ic = {
+  home:(col='#263238')=><svg width="21" height="21" viewBox="0 0 21 21" fill="none"><path d="M2 8l8.5-7L19 8v11a1 1 0 01-1 1h-5v-6H8v6H3a1 1 0 01-1-1V8z" stroke={col} strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  chat:(col='#263238')=><svg width="21" height="21" viewBox="0 0 21 21" fill="none"><path d="M19 13a2 2 0 01-2 2H6l-4 4V4a2 2 0 012-2h13a2 2 0 012 2v9z" stroke={col} strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  plus:(col='#fff')=><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke={col} strokeWidth="2" strokeLinecap="round"/></svg>,
+  search:(col='#263238')=><svg width="21" height="21" viewBox="0 0 21 21" fill="none"><circle cx="9" cy="9" r="7" stroke={col} strokeWidth="1.5"/><path d="M16 16l3 3" stroke={col} strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  profile:(col='#263238')=><svg width="21" height="21" viewBox="0 0 21 21" fill="none"><circle cx="10.5" cy="6" r="4" stroke={col} strokeWidth="1.5"/><path d="M2 19c0-4.418 3.806-8 8.5-8s8.5 3.582 8.5 8" stroke={col} strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  back:()=><svg width="10" height="17" viewBox="0 0 10 17" fill="none"><path d="M9 1L1 8.5L9 16" stroke="#263238" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  heart:(filled,col='rgb(18,140,126)')=><svg width="20" height="18" viewBox="0 0 20 18" fill={filled?col:'none'}><path d="M18 3a5 5 0 00-7 0l-1 1-1-1a5 5 0 00-7 7l8 8 8-8a5 5 0 000-7z" stroke={filled?col:'#263238'} strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  comment:()=><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M18 12a2 2 0 01-2 2H6l-4 4V4a2 2 0 012-2h12a2 2 0 012 2v8z" stroke="#263238" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  bookmark:(filled)=><svg width="14" height="18" viewBox="0 0 14 18" fill={filled?'#263238':'none'}><path d="M1 1h12v16l-6-4-6 4V1z" stroke="#263238" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  send:()=><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M18 2L2 9l7 2.5L12 18 18 2z" stroke="rgb(18,140,126)" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  bell:(col='#263238')=><svg width="17" height="20" viewBox="0 0 17 20" fill="none"><path d="M8.5 0C9.3 0 10 .7 10 1.5v.6A6.5 6.5 0 0115 8v5l2 2H0l2-2V8A6.5 6.5 0 017 2.1v-.6C7 .7 7.7 0 8.5 0z" stroke={col} strokeWidth="1.5"/><path d="M6.5 17a2 2 0 004 0" stroke={col} strokeWidth="1.5"/></svg>,
+  camera:()=><svg width="22" height="18" viewBox="0 0 22 18" fill="none"><path d="M22 14a2 2 0 01-2 2H2a2 2 0 01-2-2V6a2 2 0 012-2h3l2-4h8l2 4h3a2 2 0 012 2v8z" stroke="#263238" strokeWidth="1.5"/><circle cx="11" cy="10" r="3" stroke="#263238" strokeWidth="1.5"/></svg>,
+  video:()=><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M15 2H2a1 1 0 00-1 1v10a1 1 0 001 1h13a1 1 0 001-1V3a1 1 0 00-1-1z" stroke="#263238" strokeWidth="1.5"/><path d="M16 5l7-3v12l-7-3V5z" stroke="#263238" strokeWidth="1.5"/></svg>,
+  mic:()=><svg width="14" height="20" viewBox="0 0 14 20" fill="none"><rect x="3" y="1" width="8" height="11" rx="4" stroke="#263238" strokeWidth="1.5"/><path d="M1 10a6 6 0 0012 0" stroke="#263238" strokeWidth="1.5" strokeLinecap="round"/><path d="M7 16v4" stroke="#263238" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  phone:(col='#fff')=><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 1h4l2 5-2.5 1.5A11 11 0 0013.5 11.5L15 9l5 2v4a2 2 0 01-2 2A18 18 0 013 3a2 2 0 012-2z" fill={col}/></svg>,
+  phoneEnd:(col='#fff')=><svg width="22" height="10" viewBox="0 0 22 10" fill="none"><path d="M22 7.5l-3-3a1 1 0 00-1 0l-2 2A10 10 0 016 2.5L8 .5a1 1 0 000-1L5 0 .5 4.5A13 13 0 0017.5 9.5L22 5a.5.5 0 000-.5" fill={col}/></svg>,
+  settings:()=><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" stroke="#263238" strokeWidth="1.5"/><path d="M10 1v2M10 17v2M1 10h2M17 10h2M3.5 3.5l1.4 1.4M15.1 15.1l1.4 1.4M3.5 16.5l1.4-1.4M15.1 4.9l1.4-1.4" stroke="#263238" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  edit:()=><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M13 2l3 3L5 16H2v-3L13 2z" stroke="#263238" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  eye:()=><svg width="20" height="14" viewBox="0 0 20 14" fill="none"><path d="M1 7S4 1 10 1s9 6 9 6-3 6-9 6-9-6-9-6z" stroke="#fff" strokeWidth="1.5"/><circle cx="10" cy="7" r="2.5" fill="#fff"/></svg>,
+  live:()=><svg width="16" height="12" viewBox="0 0 16 12" fill="none"><circle cx="8" cy="6" r="2" fill="#fff"/><path d="M3.5 10.5A6 6 0 0112.5 1.5M1 12A9 9 0 0115 0" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  logo:(col='#fff')=><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect width="22" height="22" rx="6" fill={col==='#fff'?'rgba(255,255,255,0.25)':'transparent'}/><path d="M7 5l4 6 4-6" stroke={col} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M5 12l6 5 6-5" stroke={col} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  chevron:()=><svg width="8" height="13" viewBox="0 0 8 13" fill="none"><path d="M1 1l6 5.5L1 12" stroke="#263238" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+  grid:()=><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="1" width="7" height="7" rx="1" stroke="#263238" strokeWidth="1.5"/><rect x="10" y="1" width="7" height="7" rx="1" stroke="#263238" strokeWidth="1.5"/><rect x="1" y="10" width="7" height="7" rx="1" stroke="#263238" strokeWidth="1.5"/><rect x="10" y="10" width="7" height="7" rx="1" stroke="#263238" strokeWidth="1.5"/></svg>,
+  image:()=><svg width="20" height="18" viewBox="0 0 20 18" fill="none"><rect x="1" y="1" width="18" height="16" rx="2" stroke="#3CB371" strokeWidth="1.5"/><circle cx="6" cy="6" r="2" stroke="#3CB371" strokeWidth="1.5"/><path d="M1 13l5-4 4 3 3-3 6 4" stroke="#3CB371" strokeWidth="1.5" strokeLinejoin="round"/></svg>,
+  tag:()=><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 1H3a2 2 0 00-2 2v7l9 9 9-9-9-9z" stroke="#1478F3" strokeWidth="1.5" strokeLinejoin="round"/><circle cx="6" cy="7" r="1.5" fill="#1478F3"/></svg>,
+  location:()=><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 1C4.1 1 1 4.1 1 8c0 5.5 7 13 7 13s7-7.5 7-13c0-3.9-3.1-7-7-7z" stroke="#F5533D" strokeWidth="1.5"/><circle cx="8" cy="8" r="2.5" stroke="#F5533D" strokeWidth="1.5"/></svg>,
+  check:()=><svg width="14" height="10" viewBox="0 0 14 10" fill="none"><path d="M1 5l4 4 8-8" stroke="rgb(18,140,126)" strokeWidth="2" strokeLinecap="round"/></svg>,
+  dblCheck:()=><svg width="18" height="10" viewBox="0 0 18 10" fill="none"><path d="M1 5l4 4 8-8" stroke="rgb(18,140,126)" strokeWidth="2" strokeLinecap="round"/><path d="M5 5l4 4 8-8" stroke="rgb(18,140,126)" strokeWidth="2" strokeLinecap="round"/></svg>,
+  close:(col='#263238')=><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 1l12 12M13 1L1 13" stroke={col} strokeWidth="1.5" strokeLinecap="round"/></svg>,
+};
+
+// ─── SHARED COMPONENTS ────────────────────────────────────
+function StatusBar({light}){
+  const col=light?'#fff':'rgb(38,50,56)';
+  return <div style={{height:44,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',flexShrink:0}}>
+    <span style={{fontFamily:'SF Pro Text, sans-serif',fontWeight:700,fontSize:15,color:col,letterSpacing:-0.3}}>9:41</span>
+    <div style={{display:'flex',gap:5,alignItems:'center'}}>
+      <svg width="17" height="11" viewBox="0 0 17 11" fill={col}><rect x="0" y="4" width="3" height="7" rx="1"/><rect x="4.5" y="2.5" width="3" height="8.5" rx="1"/><rect x="9" y="1" width="3" height="10" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill={col}><path d="M7.5 2.5C9.8 2.5 11.9 3.5 13.3 5.1L15 3.4A11.5 11.5 0 000 3.4L1.7 5.1C3.1 3.5 5.2 2.5 7.5 2.5z"/><path d="M7.5 6C9 6 10.4 6.6 11.4 7.7L13.1 6A9 9 0 001.9 6L3.6 7.7C4.6 6.6 6 6 7.5 6z"/><circle cx="7.5" cy="9.5" r="1.5"/></svg>
+      <div style={{width:22,height:11,border:`1px solid ${light?'rgba(255,255,255,0.5)':'rgba(38,50,56,0.35)'}`,borderRadius:3,display:'flex',alignItems:'center',padding:'0 2px'}}>
+        <div style={{height:7,flex:1,background:col,borderRadius:2}}/>
+      </div>
+    </div>
+  </div>;
+}
+
+function TabBar({tab,onTab,accent}){
+  const a=accent||C.teal;
+  const tabs=[
+    {id:'home',icon:Ic.home,label:'Home'},
+    {id:'chat',icon:Ic.chat,label:'Chat'},
+    {id:'create',special:true},
+    {id:'search',icon:Ic.search,label:'Search'},
+    {id:'profile',icon:Ic.profile,label:'Profile'},
+  ];
+  return <div style={{height:74,borderTop:`2px solid ${C.surface}`,background:'#fff',display:'flex',alignItems:'flex-start',flexShrink:0}}>
+    {tabs.map(t=>t.special?
+      <button key="create" onClick={()=>onTab('create')} style={{flex:1,border:'none',background:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',paddingTop:12}}>
+        <div style={{width:42,height:42,borderRadius:10,background:a,display:'flex',alignItems:'center',justifyContent:'center',marginTop:-16,boxShadow:`0 4px 12px ${a.replace(')',',0.35)')}`}}>
+          {Ic.plus()}
+        </div>
+      </button>
+      :
+      <button key={t.id} onClick={()=>onTab(t.id)} style={{flex:1,border:'none',background:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,paddingTop:14}}>
+        {t.icon(tab===t.id?a:C.ink)}
+        <span style={{fontSize:9,color:tab===t.id?a:C.muted,fontFamily:'Poppins'}}>{t.label}</span>
+      </button>
+    )}
+  </div>;
+}
+
+function BackBtn({onBack,label,right}){
+  return <div style={{height:52,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',flexShrink:0}}>
+    <button onClick={onBack} style={{width:38,height:38,borderRadius:'50%',background:C.surface,border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+      {Ic.back()}
+    </button>
+    {label&&<span style={{fontFamily:'Poppins',fontSize:18,fontWeight:500,color:C.ink}}>{label}</span>}
+    {right||<div style={{width:38}}/>}
+  </div>;
+}
+
+function Avi({src,size=44,ring,online}){
+  return <div style={{position:'relative',flexShrink:0}}>
+    <div style={{width:size,height:size,borderRadius:'50%',overflow:'hidden',border:ring?`2.5px solid ${ring}`:'none',flexShrink:0}}>
+      <img src={src} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;e.target.style.display='none';}}/>
+    </div>
+    {online&&<div style={{position:'absolute',bottom:1,right:1,width:10,height:10,borderRadius:'50%',background:'#44D367',border:'2px solid #fff'}}/>}
+  </div>;
+}
+
+// ─── SLIDE TRANSITION ─────────────────────────────────────
+function SlideView({children,direction}){
+  const [entered,setEntered]=React.useState(false);
+  React.useEffect(()=>{const t=setTimeout(()=>setEntered(true),10);return()=>clearTimeout(t);},[]);
+  return <div style={{
+    flex:1,display:'flex',flexDirection:'column',overflow:'hidden',
+    transform:entered?'translateX(0)':direction==='back'?'translateX(-30px)':'translateX(375px)',
+    transition:'transform 0.3s cubic-bezier(0.4,0,0.2,1)',
+  }}>{children}</div>;
+}
+
+// ─── SPLASH ───────────────────────────────────────────────
+function SplashScreen({onDone}){
+  React.useEffect(()=>{const t=setTimeout(onDone,2000);return()=>clearTimeout(t);},[]);
+  return <div style={{flex:1,background:C.teal,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',position:'relative',overflow:'hidden'}}>
+    <StatusBar light/>
+    {/* decorative circles */}
+    {[0,1,2].map(i=><div key={i} style={{position:'absolute',borderRadius:'50%',border:'1px solid rgba(255,255,255,0.15)',width:200+i*160,height:200+i*160,top:'50%',left:'50%',transform:'translate(-50%,-50%)'}}/>)}
+    <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:16,zIndex:1}}>
+      <div style={{width:80,height:80,background:'rgba(255,255,255,0.2)',borderRadius:20,display:'flex',alignItems:'center',justifyContent:'center'}}>
+        {Ic.logo('#fff')}
+      </div>
+      <span style={{fontFamily:'Poppins',fontWeight:500,fontSize:34,color:'#fff',letterSpacing:-1}}>Yozily</span>
+      <div style={{width:40,height:4,background:'rgba(255,255,255,0.5)',borderRadius:2,marginTop:20,animation:'pulse 1s infinite'}}/>
+    </div>
+  </div>;
+}
+
+// ─── ONBOARDING ───────────────────────────────────────────
+function OnboardingScreen({onFinish,accent}){
+  const [step,setStep]=React.useState(0);
+  const a=accent||C.teal;
+  const slides=[
+    {title:'Share moments\nyou love',sub:'Post photos, stories & live from anywhere in the world.',img:POSTS_IMG[0]},
+    {title:'Connect with\npeople',sub:'Follow friends, discover creators, build your community.',img:POSTS_IMG[1]},
+    {title:'Chat in\nreal time',sub:'Message anyone, start calls, and never miss a moment.',img:POSTS_IMG[2]},
+  ];
+  const s=slides[step];
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff'}}>
+    <StatusBar/>
+    <div style={{flex:1,position:'relative',overflow:'hidden'}}>
+      <img src={s.img} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;}}/>
+      <div style={{position:'absolute',inset:0,background:'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 60%)'}}/>
+      <div style={{position:'absolute',bottom:0,left:0,right:0,padding:'0 28px 32px'}}>
+        <h1 style={{fontFamily:'Poppins',fontWeight:700,fontSize:28,color:'#fff',whiteSpace:'pre-line',lineHeight:1.2,margin:'0 0 10px'}}>{s.title}</h1>
+        <p style={{fontFamily:'Poppins',fontSize:14,color:'rgba(255,255,255,0.8)',margin:'0 0 24px',lineHeight:1.6}}>{s.sub}</p>
+        <div style={{display:'flex',gap:6,marginBottom:24}}>
+          {slides.map((_,i)=><div key={i} style={{height:4,borderRadius:2,flex:i===step?3:1,background:i===step?a:'rgba(255,255,255,0.4)',transition:'flex 0.3s'}}/>)}
+        </div>
+        {step<slides.length-1
+          ?<button onClick={()=>setStep(step+1)} style={{width:'100%',height:52,borderRadius:12,background:a,border:'none',cursor:'pointer',fontFamily:'Poppins',fontWeight:500,fontSize:16,color:'#fff'}}>Next</button>
+          :<button onClick={onFinish} style={{width:'100%',height:52,borderRadius:12,background:a,border:'none',cursor:'pointer',fontFamily:'Poppins',fontWeight:500,fontSize:16,color:'#fff'}}>Get Started</button>
+        }
+        {step===0&&<button onClick={onFinish} style={{width:'100%',height:40,border:'none',background:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:14,color:'rgba(255,255,255,0.7)',marginTop:8}}>Skip</button>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ─── FORGOT PASSWORD FLOW ──────────────────────────────────
+function ForgotPasswordScreen({onBack,onNext}){
+  const [email,setEmail]=React.useState('');
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff'}}>
+    <StatusBar/><BackBtn onBack={onBack} label="Forgot Password"/>
+    <div style={{padding:'24px 24px 0'}}>
+      <p style={{fontFamily:'Poppins',fontSize:14,color:C.muted,marginBottom:32,lineHeight:1.6}}>Enter your email address and we'll send you a verification code to reset your password.</p>
+      <label style={{fontFamily:'Poppins',fontSize:12,color:C.muted,display:'block',marginBottom:6}}>Email Address</label>
+      <input value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" style={{width:'100%',height:52,borderRadius:10,border:`1px solid ${email?C.teal:C.hair}`,padding:'0 16px',fontFamily:'Poppins',fontSize:15,outline:'none',color:C.ink}}/>
+      <button onClick={()=>email&&onNext()} disabled={!email} style={{width:'100%',height:52,borderRadius:12,background:email?C.teal:C.surface,border:'none',cursor:email?'pointer':'default',fontFamily:'Poppins',fontWeight:500,fontSize:16,color:email?'#fff':C.muted,marginTop:24,transition:'all 0.2s'}}>Send Code</button>
+    </div>
+  </div>;
+}
+function VerifyCodeScreen({onBack,onNext}){
+  const [code,setCode]=React.useState(['','','','','','']);
+  const filled=code.every(c=>c!=='');
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff'}}>
+    <StatusBar/><BackBtn onBack={onBack} label="Verify Code"/>
+    <div style={{padding:'24px 24px 0'}}>
+      <p style={{fontFamily:'Poppins',fontSize:14,color:C.muted,marginBottom:32,lineHeight:1.6}}>Enter the 6-digit code we sent to your email address.</p>
+      <div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:32}}>
+        {code.map((d,i)=><input key={i} maxLength={1} value={d} onChange={e=>{const n=[...code];n[i]=e.target.value.slice(-1);setCode(n);}} style={{width:44,height:54,borderRadius:10,border:`2px solid ${d?C.teal:C.hair}`,textAlign:'center',fontFamily:'Poppins',fontWeight:600,fontSize:22,color:C.ink,outline:'none'}}/>)}
+      </div>
+      <button onClick={()=>filled&&onNext()} disabled={!filled} style={{width:'100%',height:52,borderRadius:12,background:filled?C.teal:C.surface,border:'none',cursor:filled?'pointer':'default',fontFamily:'Poppins',fontWeight:500,fontSize:16,color:filled?'#fff':C.muted,transition:'all 0.2s'}}>Verify</button>
+      <p style={{textAlign:'center',marginTop:20,fontFamily:'Poppins',fontSize:13,color:C.muted}}>Didn't receive? <span style={{color:C.teal,cursor:'pointer'}}>Resend</span></p>
+    </div>
+  </div>;
+}
+function ResetPasswordScreen({onBack,onDone}){
+  const [pass,setPass]=React.useState('');const[conf,setConf]=React.useState('');
+  const ok=pass.length>=6&&pass===conf;
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff'}}>
+    <StatusBar/><BackBtn onBack={onBack} label="New Password"/>
+    <div style={{padding:'24px 24px 0'}}>
+      {['New Password','Confirm Password'].map((lbl,i)=>{
+        const v=i===0?pass:conf;const set=i===0?setPass:setConf;
+        return <div key={lbl} style={{marginBottom:16}}>
+          <label style={{fontFamily:'Poppins',fontSize:12,color:C.muted,display:'block',marginBottom:6}}>{lbl}</label>
+          <input type="password" value={v} onChange={e=>set(e.target.value)} placeholder="••••••••" style={{width:'100%',height:52,borderRadius:10,border:`1px solid ${v?C.teal:C.hair}`,padding:'0 16px',fontFamily:'Poppins',fontSize:15,outline:'none',color:C.ink}}/>
+        </div>;
+      })}
+      <button onClick={()=>ok&&onDone()} disabled={!ok} style={{width:'100%',height:52,borderRadius:12,background:ok?C.teal:C.surface,border:'none',cursor:ok?'pointer':'default',fontFamily:'Poppins',fontWeight:500,fontSize:16,color:ok?'#fff':C.muted,marginTop:8,transition:'all 0.2s'}}>Reset Password</button>
+    </div>
+  </div>;
+}
+
+// ─── HOME FEED ────────────────────────────────────────────
+function HomeFeed({feed,onLike,onSave,onStory,onTab,tab,accent,push}){
+  const a=accent||C.teal;
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    {/* header */}
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 24px',height:48,flexShrink:0}}>
+      <span style={{fontFamily:'Poppins',fontWeight:500,fontSize:24,color:a}}>Yozily</span>
+      <div style={{display:'flex',gap:18,alignItems:'center'}}>
+        {Ic.search(C.ink)}
+        <div style={{cursor:'pointer'}} onClick={()=>push('activity')}>{Ic.bell(C.ink)}</div>
+      </div>
+    </div>
+    <div style={{width:'100%',height:1,background:C.surface,flexShrink:0}}/>
+    <div className="scr" style={{flex:1,overflowY:'auto'}}>
+      {/* stories */}
+      <div style={{padding:'14px 0 10px'}}>
+        <div className="scr" style={{display:'flex',gap:12,padding:'0 20px',overflowX:'auto'}}>
+          {STORIES.map((s,i)=><div key={s.id} onClick={()=>i>0&&onStory(i)} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:5,cursor:'pointer',flexShrink:0}}>
+            <div style={{width:52,height:52,borderRadius:'50%',border:`2.5px solid ${s.unseen?a:C.hair}`,padding:2}}>
+              <div style={{width:'100%',height:'100%',borderRadius:'50%',overflow:'hidden'}}>
+                <img src={s.av} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;}}/>
+              </div>
+            </div>
+            <span style={{fontSize:10,color:C.ink,fontFamily:'Poppins'}}>{s.name}</span>
+          </div>)}
+        </div>
+      </div>
+      <div style={{height:1,background:C.surface,margin:'4px 0'}}/>
+      {/* post composer */}
+      <div style={{display:'flex',alignItems:'center',gap:12,padding:'12px 20px',cursor:'pointer'}} onClick={()=>onTab('create')}>
+        <Avi src={ME} size={40}/>
+        <div style={{flex:1,height:40,borderRadius:20,border:`1px solid ${C.surface}`,display:'flex',alignItems:'center',padding:'0 16px'}}>
+          <span style={{fontFamily:'Poppins',fontSize:13,color:C.muted}}>What's on your mind?</span>
+        </div>
+      </div>
+      <div style={{height:1,background:C.surface}}/>
+      {/* feed posts */}
+      {feed.map(post=><div key={post.id} style={{marginBottom:8}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 20px 8px'}}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <Avi src={post.av} size={42}/>
+            <div>
+              <div style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500}}>{post.user}</div>
+              <div style={{fontFamily:'Poppins',fontSize:10,color:C.muted,fontWeight:300}}>{post.time}</div>
+            </div>
+          </div>
+          <svg width="4" height="18" viewBox="0 0 4 18" fill={C.ink}><circle cx="2" cy="2" r="2"/><circle cx="2" cy="9" r="2"/><circle cx="2" cy="16" r="2"/></svg>
+        </div>
+        <img src={post.img} style={{width:'100%',height:240,objectFit:'cover',display:'block'}} onError={e=>{e.target.style.background=C.surface;}}/>
+        <div style={{padding:'10px 20px'}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+            <div style={{display:'flex',gap:18,alignItems:'center'}}>
+              <button onClick={()=>onLike(post.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',alignItems:'center',gap:5,padding:0}}>
+                {Ic.heart(post.liked,a)}
+                <span style={{fontFamily:'Poppins',fontSize:13,color:post.liked?a:C.ink}}>{post.likes}</span>
+              </button>
+              <div style={{display:'flex',gap:4,alignItems:'center'}}>{Ic.comment()}<span style={{fontFamily:'Poppins',fontSize:13,color:C.ink}}>{post.comments}</span></div>
+            </div>
+            <button onClick={()=>onSave(post.id)} style={{background:'none',border:'none',cursor:'pointer',padding:0}}>{Ic.bookmark(post.saved)}</button>
+          </div>
+          <p style={{fontFamily:'Poppins',fontSize:13,color:C.ink,margin:0,lineHeight:1.5}}>{post.caption}</p>
+          <div style={{marginTop:6,cursor:'pointer'}}><span style={{fontFamily:'Poppins',fontSize:12,color:C.muted}}>View all {post.comments} comments</span></div>
+          <div style={{display:'flex',gap:8,alignItems:'center',marginTop:8}}>
+            <Avi src={ME} size={22}/>
+            <div style={{flex:1,height:30,borderRadius:15,background:C.surface,display:'flex',alignItems:'center',padding:'0 12px'}}>
+              <span style={{fontFamily:'Poppins',fontSize:11,color:C.muted}}>Add a comment…</span>
+            </div>
+          </div>
+        </div>
+        <div style={{height:1,background:C.surface}}/>
+      </div>)}
+    </div>
+    <TabBar tab={tab} onTab={onTab} accent={a}/>
+  </div>;
+}
+
+// ─── STORY VIEWER ─────────────────────────────────────────
+function StoryViewer({startIndex,onClose,accent}){
+  const [idx,setIdx]=React.useState(startIndex||1);
+  const [progress,setProgress]=React.useState(0);
+  const [paused,setPaused]=React.useState(false);
+  const stories=STORIES.filter(s=>s.id>0);
+  const cur=stories[idx-1]||stories[0];
+  React.useEffect(()=>{
+    if(paused)return;
+    const t=setInterval(()=>setProgress(p=>{
+      if(p>=100){if(idx<stories.length){setIdx(i=>i+1);return 0;}else{onClose();return 100;}}
+      return p+2;
+    }),100);
+    return()=>clearInterval(t);
+  },[idx,paused]);
+  const go=(d)=>{setProgress(0);if(d>0&&idx<stories.length)setIdx(i=>i+1);else if(d<0&&idx>1)setIdx(i=>i-1);else if(d>0)onClose();};
+  return <div style={{position:'absolute',inset:0,background:'#000',zIndex:100,display:'flex',flexDirection:'column'}}>
+    <div style={{position:'absolute',top:0,left:0,right:0,zIndex:10,padding:'12px 12px 0',display:'flex',gap:4}}>
+      {stories.map((_,i)=><div key={i} style={{flex:1,height:3,background:'rgba(255,255,255,0.3)',borderRadius:2,overflow:'hidden'}}>
+        <div style={{height:'100%',background:'#fff',width:i<idx-1?'100%':i===idx-1?`${progress}%`:'0%',transition:i===idx-1?'width 0.1s linear':'none'}}/>
+      </div>)}
+    </div>
+    <div style={{position:'absolute',top:24,left:0,right:0,zIndex:10,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 16px 0'}}>
+      <div style={{display:'flex',alignItems:'center',gap:10}}>
+        <Avi src={cur.av} size={36} ring="rgba(255,255,255,0.6)"/>
+        <div><div style={{fontFamily:'Poppins',fontSize:14,color:'#fff',fontWeight:500}}>{cur.name}</div><div style={{fontFamily:'Poppins',fontSize:10,color:'rgba(255,255,255,0.7)'}}>now</div></div>
+      </div>
+      <button onClick={onClose} style={{background:'none',border:'none',cursor:'pointer'}}>{Ic.close('#fff')}</button>
+    </div>
+    {cur.img&&<img src={cur.img} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background='#333';}}/>}
+    {/* tap zones */}
+    <div style={{position:'absolute',inset:0,display:'flex'}}>
+      <div style={{flex:1}} onPointerDown={()=>setPaused(true)} onPointerUp={()=>{setPaused(false);go(-1);}} onPointerLeave={()=>setPaused(false)}/>
+      <div style={{flex:1}} onPointerDown={()=>setPaused(true)} onPointerUp={()=>{setPaused(false);go(1);}} onPointerLeave={()=>setPaused(false)}/>
+    </div>
+  </div>;
+}
+
+// ─── SEARCH ───────────────────────────────────────────────
+function SearchScreen({onTab,tab,push,accent}){
+  const a=accent||C.teal;
+  const [query,setQuery]=React.useState('');
+  const [filter,setFilter]=React.useState('All');
+  const filters=['All','People','Posts','Photos','Events'];
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <div style={{padding:'8px 20px 0',flexShrink:0}}>
+      <div style={{height:46,borderRadius:10,background:C.surface,display:'flex',alignItems:'center',gap:10,padding:'0 14px'}}>
+        {Ic.search(C.muted)}
+        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search" style={{flex:1,border:'none',background:'none',fontFamily:'Poppins',fontSize:15,color:C.ink,outline:'none'}}/>
+        {query&&<button onClick={()=>setQuery('')} style={{background:'none',border:'none',cursor:'pointer',padding:0}}>{Ic.close()}</button>}
+      </div>
+    </div>
+    {/* filter tabs */}
+    <div style={{display:'flex',borderBottom:`1px solid ${C.surface}`,flexShrink:0,marginTop:10}}>
+      {filters.map(f=><button key={f} onClick={()=>setFilter(f)} style={{flex:1,height:36,border:'none',background:'none',fontFamily:'Poppins',fontSize:12,cursor:'pointer',color:filter===f?a:C.muted,borderBottom:filter===f?`2px solid ${a}`:'2px solid transparent',fontWeight:filter===f?500:400}}>{f}</button>)}
+    </div>
+    <div className="scr" style={{flex:1,overflowY:'auto',padding:'16px 20px'}}>
+      {filter==='People'?(
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          {USERS.map(u=><div key={u.id} style={{display:'flex',alignItems:'center',gap:12}}>
+            <Avi src={u.av} size={46}/>
+            <div style={{flex:1}}>
+              <div style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500}}>{u.name}</div>
+              <div style={{fontFamily:'Poppins',fontSize:11,color:C.muted}}>@{u.handle} · {u.mutual} mutual</div>
+            </div>
+            <button style={{height:32,padding:'0 14px',borderRadius:8,background:C.tealSoft,border:`1px solid ${a}`,color:a,fontFamily:'Poppins',fontSize:12,cursor:'pointer'}}>Follow</button>
+          </div>)}
+        </div>
+      ):(
+        <>
+          <div style={{marginBottom:16}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+              <span style={{fontFamily:'Poppins',fontSize:16,color:C.ink}}>Photos from friends</span>
+              <span style={{fontFamily:'Poppins',fontSize:13,color:a,fontWeight:300,cursor:'pointer'}}>See All</span>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:4}}>
+              {SEARCH_GRID.slice(0,6).map((img,i)=><div key={i} style={{aspectRatio:'1',borderRadius:8,overflow:'hidden',background:C.surface}}>
+                <img src={img} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;}}/>
+              </div>)}
+            </div>
+          </div>
+          <div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+              <span style={{fontFamily:'Poppins',fontSize:16,color:C.ink}}>Public Photos</span>
+              <span style={{fontFamily:'Poppins',fontSize:13,color:a,fontWeight:300,cursor:'pointer'}}>See All</span>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:4}}>
+              {SEARCH_GRID.slice(6,10).map((img,i)=><div key={i} style={{aspectRatio:'1',borderRadius:8,overflow:'hidden',background:C.surface}}>
+                <img src={img} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;}}/>
+              </div>)}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+    <TabBar tab={tab} onTab={onTab} accent={a}/>
+  </div>;
+}
+
+// ─── CREATE POST ──────────────────────────────────────────
+function CreatePostScreen({onBack,accent}){
+  const a=accent||C.teal;
+  const [text,setText]=React.useState('');
+  const [selectedImg,setSelectedImg]=React.useState(null);
+  const [posted,setPosted]=React.useState(false);
+  const doPost=()=>{if(text||selectedImg){setPosted(true);setTimeout(()=>{setPosted(false);onBack();},1500);}};
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',height:52,flexShrink:0}}>
+      <button onClick={onBack} style={{background:'none',border:'none',cursor:'pointer',width:38,height:38,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',background:C.surface}}>{Ic.back()}</button>
+      <span style={{fontFamily:'Poppins',fontSize:18,fontWeight:500,color:C.ink}}>Create post</span>
+      <button onClick={doPost} style={{padding:'8px 18px',borderRadius:8,background:text||selectedImg?a:C.surface,border:'none',cursor:'pointer',fontFamily:'Poppins',fontWeight:500,fontSize:14,color:text||selectedImg?'#fff':C.muted,transition:'all 0.2s'}}>{posted?'Posted ✓':'Post'}</button>
+    </div>
+    <div style={{height:1,background:C.surface,flexShrink:0}}/>
+    <div className="scr" style={{flex:1,overflowY:'auto'}}>
+      <div style={{display:'flex',gap:12,padding:'16px 20px'}}>
+        <Avi src={ME} size={44}/>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500,marginBottom:8}}>Alex Morgan</div>
+          <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="What's on your mind?" style={{width:'100%',minHeight:120,border:'none',resize:'none',fontFamily:'Poppins',fontSize:16,color:C.ink,outline:'none',lineHeight:1.6}} className="stage-input"/>
+        </div>
+      </div>
+      {selectedImg&&<div style={{position:'relative',margin:'0 20px 16px'}}>
+        <img src={POSTS_IMG[selectedImg-1]} style={{width:'100%',borderRadius:12,objectFit:'cover',maxHeight:200}} onError={e=>{e.target.style.background=C.surface;}}/>
+        <button onClick={()=>setSelectedImg(null)} style={{position:'absolute',top:8,right:8,width:28,height:28,borderRadius:'50%',background:'rgba(0,0,0,0.5)',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>{Ic.close('#fff')}</button>
+      </div>}
+      {/* image picker row */}
+      {!selectedImg&&<div style={{display:'flex',gap:8,padding:'0 20px',overflowX:'auto',marginBottom:12}} className="scr">
+        {POSTS_IMG.map((img,i)=><div key={i} onClick={()=>setSelectedImg(i+1)} style={{width:72,height:72,borderRadius:10,overflow:'hidden',flexShrink:0,cursor:'pointer',border:`2px solid transparent`}}>
+          <img src={img} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;}}/>
+        </div>)}
+      </div>}
+      <div style={{height:1,background:C.surface}}/>
+      <div style={{padding:'8px 0'}}>
+        {[
+          {icon:Ic.image(),label:'Photo / Video'},
+          {icon:Ic.tag(),label:'Tag people'},
+          {icon:Ic.location(),label:'Check in'},
+          {icon:Ic.video(),label:'Live video'},
+          {icon:Ic.camera(),label:'Camera'},
+        ].map(({icon,label})=><div key={label} style={{display:'flex',alignItems:'center',gap:14,padding:'12px 20px',cursor:'pointer'}}>
+          {icon}
+          <span style={{fontFamily:'Poppins',fontSize:15,color:C.ink}}>{label}</span>
+        </div>)}
+      </div>
+    </div>
+  </div>;
+}
+
+// ─── PROFILE ──────────────────────────────────────────────
+function ProfileScreen({onTab,tab,push,accent}){
+  const a=accent||C.teal;
+  const [following,setFollowing]=React.useState(false);
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',height:48,flexShrink:0}}>
+      <span style={{fontFamily:'Poppins',fontWeight:500,fontSize:18,color:C.ink}}>Profile</span>
+      <div style={{display:'flex',gap:16}}>
+        <button onClick={()=>push('settings')} style={{background:'none',border:'none',cursor:'pointer',padding:0}}>{Ic.settings()}</button>
+      </div>
+    </div>
+    <div className="scr" style={{flex:1,overflowY:'auto'}}>
+      {/* profile header */}
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',padding:'16px 24px 20px'}}>
+        <div style={{position:'relative',marginBottom:12}}>
+          <Avi src={ME} size={88} ring={a}/>
+          <button onClick={()=>push('editProfile')} style={{position:'absolute',bottom:0,right:0,width:26,height:26,borderRadius:'50%',background:a,border:'2px solid #fff',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+            {Ic.edit()}
+          </button>
+        </div>
+        <div style={{fontFamily:'Poppins',fontWeight:500,fontSize:20,color:C.ink}}>Alex Morgan</div>
+        <div style={{fontFamily:'Poppins',fontSize:12,color:C.muted,marginBottom:16}}>@alexmorgan · San Francisco</div>
+        <div style={{display:'flex',gap:32,marginBottom:16}}>
+          {[['142','Posts'],['1.2K','Followers'],['324','Following']].map(([n,l])=><div key={l} style={{textAlign:'center'}}>
+            <div style={{fontFamily:'Poppins',fontWeight:600,fontSize:18,color:C.ink}}>{n}</div>
+            <div style={{fontFamily:'Poppins',fontSize:11,color:C.muted}}>{l}</div>
+          </div>)}
+        </div>
+        <div style={{display:'flex',gap:10,width:'100%'}}>
+          <button onClick={()=>push('editProfile')} style={{flex:1,height:38,borderRadius:8,background:C.surface,border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:14,fontWeight:500,color:C.ink}}>Edit Profile</button>
+          <button style={{flex:1,height:38,borderRadius:8,background:C.surface,border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:14,fontWeight:500,color:C.ink}}>Share</button>
+        </div>
+      </div>
+      <div style={{height:1,background:C.surface}}/>
+      {/* about */}
+      <div style={{padding:'16px 20px'}}>
+        <div style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500,marginBottom:8}}>About</div>
+        <p style={{fontFamily:'Poppins',fontSize:13,color:C.ink,lineHeight:1.7,margin:0}}>Travel addict 🌍 · Food lover 🍜 · Capturing moments one photo at a time. Based in San Francisco, exploring everywhere.</p>
+      </div>
+      <div style={{height:1,background:C.surface}}/>
+      {/* photos grid */}
+      <div style={{padding:'14px 20px'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+          <span style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500}}>Photos</span>
+          <span style={{fontFamily:'Poppins',fontSize:13,color:a,cursor:'pointer'}}>See All</span>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:3}}>
+          {SEARCH_GRID.slice(0,9).map((img,i)=><div key={i} style={{aspectRatio:'1',borderRadius:4,overflow:'hidden',background:C.surface}}>
+            <img src={img} style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background=C.surface;}}/>
+          </div>)}
+        </div>
+      </div>
+      <div style={{height:1,background:C.surface}}/>
+      {/* friends */}
+      <div style={{padding:'14px 20px 20px'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
+          <span style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500}}>Friends</span>
+          <span style={{fontFamily:'Poppins',fontSize:13,color:a,cursor:'pointer'}}>See All</span>
+        </div>
+        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+          {USERS.slice(0,6).map(u=><div key={u.id} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4,width:52}}>
+            <Avi src={u.av} size={52}/>
+            <span style={{fontFamily:'Poppins',fontSize:10,color:C.ink,textAlign:'center',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',width:'100%'}}>{u.name.split(' ')[0]}</span>
+          </div>)}
+        </div>
+      </div>
+    </div>
+    <TabBar tab={tab} onTab={onTab} accent={a}/>
+  </div>;
+}
+
+// ─── EDIT PROFILE ─────────────────────────────────────────
+function EditProfileScreen({onBack,accent}){
+  const a=accent||C.teal;
+  const [name,setName]=React.useState('Alex Morgan');
+  const [username,setUsername]=React.useState('alexmorgan');
+  const [website,setWebsite]=React.useState('');
+  const [bio,setBio]=React.useState('Travel addict 🌍 · Food lover 🍜');
+  const [saved,setSaved]=React.useState(false);
+  const save=()=>{setSaved(true);setTimeout(()=>{setSaved(false);onBack();},1200);};
+  const fields=[{label:'Name',val:name,set:setName},{label:'Username',val:username,set:setUsername},{label:'Website',val:website,set:setWebsite},{label:'Bio',val:bio,set:setBio,multi:true}];
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <BackBtn onBack={onBack} label="Edit Profile" right={<button onClick={save} style={{height:34,padding:'0 16px',borderRadius:8,background:a,border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:13,color:'#fff',fontWeight:500}}>{saved?'Saved ✓':'Save'}</button>}/>
+    <div className="scr" style={{flex:1,overflowY:'auto',padding:'8px 20px'}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',marginBottom:24}}>
+        <div style={{position:'relative'}}>
+          <Avi src={ME} size={90} ring={a}/>
+          <div style={{position:'absolute',bottom:0,right:0,width:28,height:28,borderRadius:'50%',background:a,display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid #fff'}}>{Ic.camera()}</div>
+        </div>
+        <span style={{fontFamily:'Poppins',fontSize:13,color:a,marginTop:8,cursor:'pointer'}}>Change profile photo</span>
+      </div>
+      {fields.map(f=><div key={f.label} style={{marginBottom:16}}>
+        <label style={{fontFamily:'Poppins',fontSize:12,color:C.muted,display:'block',marginBottom:4}}>{f.label}</label>
+        {f.multi
+          ?<textarea value={f.val} onChange={e=>f.set(e.target.value)} rows={3} style={{width:'100%',borderRadius:10,border:`1px solid ${C.hair}`,padding:'10px 14px',fontFamily:'Poppins',fontSize:14,outline:'none',color:C.ink,resize:'none',lineHeight:1.6}}/>
+          :<input value={f.val} onChange={e=>f.set(e.target.value)} style={{width:'100%',height:48,borderRadius:10,border:`1px solid ${C.hair}`,padding:'0 14px',fontFamily:'Poppins',fontSize:14,outline:'none',color:C.ink}}/>
+        }
+      </div>)}
+      <div style={{height:1,background:C.surface,margin:'8px 0'}}/>
+      <div style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500,marginBottom:8}}>Profile Information</div>
+      {[['Category','Designer'],['Contact options','Email, Phone'],['Action buttons','None Active']].map(([l,v])=><div key={l} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 0',borderBottom:`1px solid ${C.surface}`}}>
+        <span style={{fontFamily:'Poppins',fontSize:14,color:C.ink}}>{l}</span>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <span style={{fontFamily:'Poppins',fontSize:13,color:C.muted}}>{v}</span>
+          {Ic.chevron()}
+        </div>
+      </div>)}
+    </div>
+  </div>;
+}
+
+// ─── CHAT LIST ────────────────────────────────────────────
+function ChatListScreen({onOpen,onTab,tab,push,accent}){
+  const a=accent||C.teal;
+  const [chats,setChats]=React.useState(CHATS_INIT);
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 20px',height:48,flexShrink:0}}>
+      <span style={{fontFamily:'Poppins',fontWeight:500,fontSize:20,color:C.ink}}>Messages</span>
+      {Ic.search(C.ink)}
+    </div>
+    <div className="scr" style={{flex:1,overflowY:'auto'}}>
+      {chats.map(c=><div key={c.id} onClick={()=>onOpen(c)} style={{display:'flex',alignItems:'center',gap:12,padding:'12px 20px',cursor:'pointer',borderBottom:`1px solid ${C.surface}`}}>
+        <Avi src={c.av} size={50} online={c.online}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:'flex',justifyContent:'space-between',marginBottom:3}}>
+            <span style={{fontFamily:'Poppins',fontSize:15,fontWeight:c.unread?600:400,color:C.ink}}>{c.name}</span>
+            <span style={{fontFamily:'Poppins',fontSize:11,color:C.muted}}>{c.time}</span>
+          </div>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+            <span style={{fontFamily:'Poppins',fontSize:13,color:c.unread?C.ink:C.muted,fontWeight:c.unread?500:300,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:200}}>{c.last}</span>
+            {c.unread>0&&<div style={{width:20,height:20,borderRadius:'50%',background:a,display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <span style={{fontFamily:'Poppins',fontSize:11,color:'#fff',fontWeight:600}}>{c.unread}</span>
+            </div>}
+          </div>
+        </div>
+      </div>)}
+    </div>
+    <TabBar tab={tab} onTab={onTab} accent={a}/>
+  </div>;
+}
+
+// ─── CHAT THREAD ──────────────────────────────────────────
+function ChatThreadScreen({onBack,onCall,accent,chatUser}){
+  const a=accent||C.teal;
+  const u=chatUser||CHATS_INIT[0];
+  const [msgs,setMsgs]=React.useState(THREAD_INIT);
+  const [input,setInput]=React.useState('');
+  const [typing,setTyping]=React.useState(false);
+  const endRef=React.useRef();
+  React.useEffect(()=>{if(endRef.current)endRef.current.scrollIntoView();},[msgs]);
+  const send=()=>{
+    if(!input.trim())return;
+    const m={id:Date.now(),me:true,text:input,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),status:'sent'};
+    setMsgs(p=>[...p,m]);setInput('');
+    setTyping(true);
+    setTimeout(()=>{setTyping(false);setMsgs(p=>p.map(x=>x.id===m.id?{...x,status:'delivered'}:x));},800);
+    setTimeout(()=>{setMsgs(p=>[...p,{id:Date.now()+1,me:false,text:'That sounds great! 🙌',time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),status:'read'}]);},1800);
+    setTimeout(()=>{setMsgs(p=>p.map(x=>x.me?{...x,status:'read'}:x));},2000);
+  };
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 16px',height:56,borderBottom:`1px solid ${C.surface}`,flexShrink:0}}>
+      <div style={{display:'flex',alignItems:'center',gap:10}}>
+        <button onClick={onBack} style={{background:'none',border:'none',cursor:'pointer',display:'flex'}}>{Ic.back()}</button>
+        <Avi src={u.av} size={36} online={u.online}/>
+        <div>
+          <div style={{fontFamily:'Poppins',fontSize:15,fontWeight:500,color:C.ink}}>{u.name}</div>
+          <div style={{fontFamily:'Poppins',fontSize:10,color:u.online?'#44D367':C.muted}}>{u.online?'Online':'Offline'}</div>
+        </div>
+      </div>
+      <div style={{display:'flex',gap:20}}>
+        <button onClick={onCall} style={{background:'none',border:'none',cursor:'pointer'}}>{Ic.phone(C.ink)}</button>
+        {Ic.video()}
+      </div>
+    </div>
+    <div className="scr" style={{flex:1,overflowY:'auto',padding:'12px 16px',display:'flex',flexDirection:'column',gap:8}}>
+      {msgs.map(m=><div key={m.id} style={{display:'flex',justifyContent:m.me?'flex-end':'flex-start',alignItems:'flex-end',gap:6}}>
+        {!m.me&&<Avi src={u.av} size={28}/>}
+        <div>
+          <div style={{maxWidth:230,padding:'10px 14px',borderRadius:m.me?'16px 16px 4px 16px':'16px 16px 16px 4px',background:m.me?a:C.surface,fontFamily:'Poppins',fontSize:13,color:m.me?'#fff':C.ink,lineHeight:1.5}}>{m.text}</div>
+          <div style={{display:'flex',alignItems:'center',gap:4,justifyContent:m.me?'flex-end':'flex-start',marginTop:3}}>
+            <span style={{fontFamily:'Poppins',fontSize:10,color:C.muted}}>{m.time}</span>
+            {m.me&&(m.status==='read'?Ic.dblCheck():m.status==='delivered'?Ic.check():null)}
+          </div>
+        </div>
+      </div>)}
+      {typing&&<div style={{display:'flex',alignItems:'center',gap:8}}>
+        <Avi src={u.av} size={28}/>
+        <div style={{padding:'10px 14px',borderRadius:'16px 16px 16px 4px',background:C.surface,display:'flex',gap:4,alignItems:'center'}}>
+          {[0,1,2].map(i=><div key={i} style={{width:6,height:6,borderRadius:'50%',background:C.muted,animation:`typing 1.2s ${i*0.2}s infinite`}}/>)}
+        </div>
+      </div>}
+      <div ref={endRef}/>
+    </div>
+    <div style={{padding:'10px 16px',borderTop:`1px solid ${C.surface}`,display:'flex',gap:10,alignItems:'center',flexShrink:0}}>
+      {Ic.camera()}
+      <div style={{flex:1,height:40,borderRadius:20,background:C.surface,display:'flex',alignItems:'center',padding:'0 14px',gap:8}}>
+        <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Message…" style={{flex:1,border:'none',background:'none',fontFamily:'Poppins',fontSize:14,color:C.ink,outline:'none'}} className="stage-input"/>
+        {Ic.mic()}
+      </div>
+      <button onClick={send} style={{width:38,height:38,borderRadius:'50%',background:input?a:C.surface,border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',transition:'background 0.2s'}}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 2L2 7l5 2.5L10 14 14 2z" fill={input?'#fff':C.muted}/></svg>
+      </button>
+    </div>
+  </div>;
+}
+
+// ─── INCOMING CALL ────────────────────────────────────────
+function IncomingCallScreen({onAccept,onEnd,accent}){
+  const a=accent||C.teal;
+  return <div style={{position:'absolute',inset:0,zIndex:200,background:'linear-gradient(180deg, rgb(32,34,68) 0%, rgb(18,140,126) 100%)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',padding:'80px 40px 80px'}}>
+    <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:12}}>
+      <div style={{animation:'liveRing 1.5s infinite'}}><Avi src={AV[1]} size={100} ring="rgba(255,255,255,0.5)"/></div>
+      <div style={{fontFamily:'Poppins',fontSize:26,fontWeight:500,color:'#fff',marginTop:8}}>Lena Moore</div>
+      <div style={{fontFamily:'Poppins',fontSize:15,color:'rgba(255,255,255,0.7)'}}>Incoming call…</div>
+    </div>
+    <div style={{display:'flex',gap:60,alignItems:'center'}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
+        <button onClick={onEnd} style={{width:64,height:64,borderRadius:'50%',background:'rgb(237,28,36)',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+          {Ic.phoneEnd()}
+        </button>
+        <span style={{fontFamily:'Poppins',fontSize:12,color:'rgba(255,255,255,0.7)'}}>Decline</span>
+      </div>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
+        <button onClick={onAccept} style={{width:64,height:64,borderRadius:'50%',background:'#44D367',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+          {Ic.phone()}
+        </button>
+        <span style={{fontFamily:'Poppins',fontSize:12,color:'rgba(255,255,255,0.7)'}}>Accept</span>
+      </div>
+    </div>
+  </div>;
+}
+
+// ─── LIVE STREAM ──────────────────────────────────────────
+function LiveStreamScreen({onBack,accent}){
+  const a=accent||C.teal;
+  const [comments,setComments]=React.useState(['Nice Voice 🎵','What a view!','Amazing ❤️']);
+  const [input,setInput]=React.useState('');
+  const [viewers,setViewers]=React.useState(5600);
+  React.useEffect(()=>{
+    const t=setInterval(()=>setViewers(v=>v+Math.floor(Math.random()*5)),[2000]);
+    return()=>clearInterval(t);
+  },[]);
+  const send=()=>{if(input.trim()){setComments(c=>[...c,input]);setInput('');}};
+  return <div style={{flex:1,display:'flex',flexDirection:'column',position:'relative',overflow:'hidden'}}>
+    <img src={POSTS_IMG[1]} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.background='#1a1a2e';}}/>
+    <div style={{position:'absolute',inset:0,background:'linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 30%, transparent 50%, rgba(0,0,0,0.7) 100%)'}}/>
+    <div style={{position:'relative',zIndex:1,flex:1,display:'flex',flexDirection:'column'}}>
+      <StatusBar light/>
+      {/* top bar */}
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 16px 12px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,background:'rgba(255,255,255,0.15)',backdropFilter:'blur(20px)',borderRadius:40,padding:'6px 14px 6px 6px'}}>
+          <Avi src={ME} size={40}/>
+          <div>
+            <div style={{fontFamily:'Poppins',fontSize:14,color:'#fff',fontWeight:500}}>Alex Morgan</div>
+            <div style={{fontFamily:'Poppins',fontSize:10,color:'rgba(255,255,255,0.7)',fontWeight:300}}>Live Now</div>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:12,alignItems:'center'}}>
+          <div style={{display:'flex',alignItems:'center',gap:6,background:'rgba(0,0,0,0.3)',borderRadius:20,padding:'4px 10px'}}>
+            {Ic.eye()}<span style={{fontFamily:'Poppins',fontSize:14,color:'#fff'}}>{(viewers/1000).toFixed(1)}K</span>
+          </div>
+          <div style={{background:'rgb(237,28,36)',borderRadius:8,padding:'4px 10px',display:'flex',alignItems:'center',gap:4}}>
+            <div style={{width:8,height:8,borderRadius:'50%',background:'#fff',animation:'pulse 1s infinite'}}/>
+            <span style={{fontFamily:'Poppins',fontSize:12,color:'#fff',fontWeight:600}}>LIVE</span>
+          </div>
+          <button onClick={onBack} style={{background:'rgba(0,0,0,0.4)',border:'none',cursor:'pointer',width:32,height:32,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center'}}>{Ic.close('#fff')}</button>
+        </div>
+      </div>
+      <div style={{flex:1}}/>
+      {/* comments */}
+      <div style={{padding:'0 16px 8px',display:'flex',flexDirection:'column',gap:8,maxHeight:180,overflow:'hidden'}}>
+        {comments.slice(-4).map((c,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:8}}>
+          <Avi src={USERS[i%USERS.length].av} size={30}/>
+          <div style={{background:'rgba(255,255,255,0.15)',backdropFilter:'blur(8px)',borderRadius:16,padding:'6px 12px'}}>
+            <span style={{fontFamily:'Poppins',fontSize:13,color:'#fff'}}>{c}</span>
+          </div>
+        </div>)}
+      </div>
+      {/* comment input */}
+      <div style={{padding:'8px 16px 24px',display:'flex',gap:10,alignItems:'center'}}>
+        <div style={{flex:1,height:48,borderRadius:40,background:'rgba(255,255,255,0.15)',backdropFilter:'blur(20px)',border:'1px solid rgba(255,255,255,0.3)',display:'flex',alignItems:'center',padding:'0 16px',gap:8}}>
+          {Ic.comment()}<input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Comment…" style={{flex:1,background:'none',border:'none',fontFamily:'Poppins',fontSize:15,color:'#fff',outline:'none'}}/>
+        </div>
+        <button onClick={send} style={{width:44,height:44,borderRadius:'50%',background:a,border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 2L2 7l5 2.5L10 14 14 2z" fill="#fff"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>;
+}
+
+// ─── ACTIVITY ─────────────────────────────────────────────
+function ActivityScreen({onBack,push,accent}){
+  const a=accent||C.teal;
+  const [tab2,setTab2]=React.useState('activity');
+  const [notifs,setNotifs]=React.useState(NOTIFS);
+  const mark=id=>setNotifs(n=>n.map(x=>x.id===id?{...x,read:true}:x));
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <BackBtn onBack={onBack} label="Notifications"/>
+    {/* toggle */}
+    <div style={{margin:'0 20px 0',height:46,background:C.surface,borderRadius:8,display:'flex',flexShrink:0}}>
+      {[['followReqs','Follow Requests'],['activity','Activity']].map(([id,lbl])=><button key={id} onClick={()=>{setTab2(id);if(id==='followReqs')push('followReqs');}} style={{flex:1,border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:14,fontWeight:tab2===id?500:400,borderRadius:8,background:tab2===id?a:'transparent',color:tab2===id?'#fff':C.ink,transition:'all 0.2s'}}>{lbl}</button>)}
+    </div>
+    <div className="scr" style={{flex:1,overflowY:'auto',padding:'12px 20px'}}>
+      <div style={{fontFamily:'Poppins',fontSize:16,fontWeight:500,color:C.indigo,marginBottom:8}}>Today</div>
+      {notifs.filter(n=>!n.time.includes('Yesterday')).map(n=><div key={n.id} onClick={()=>mark(n.id)} style={{display:'flex',alignItems:'flex-start',gap:12,padding:'10px 12px',marginBottom:6,borderRadius:12,background:n.read?'#fff':a.replace(')',',0.06)'),border:`1px solid ${n.read?C.hair:a.replace(')',',0.15)')}`,cursor:'pointer'}}>
+        <Avi src={n.av} size={40}/>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:'Poppins',fontSize:14,color:C.ink,lineHeight:1.4}}>{n.text}</div>
+          <div style={{fontFamily:'Poppins',fontSize:11,color:C.muted,marginTop:3}}>{n.time}</div>
+        </div>
+        {!n.read&&<div style={{width:8,height:8,borderRadius:'50%',background:a,flexShrink:0,marginTop:6}}/>}
+      </div>)}
+      <div style={{fontFamily:'Poppins',fontSize:16,fontWeight:500,color:C.indigo,margin:'16px 0 8px'}}>Yesterday</div>
+      {notifs.filter(n=>n.time.includes('Yesterday')).map(n=><div key={n.id} style={{display:'flex',alignItems:'flex-start',gap:12,padding:'10px 12px',marginBottom:6,borderRadius:12,background:'#fff',border:`1px solid ${C.hair}`}}>
+        <Avi src={n.av} size={40}/>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:'Poppins',fontSize:14,color:C.ink,lineHeight:1.4}}>{n.text}</div>
+          <div style={{fontFamily:'Poppins',fontSize:11,color:C.muted,marginTop:3}}>{n.time}</div>
+        </div>
+      </div>)}
+    </div>
+  </div>;
+}
+
+// ─── FOLLOW REQUESTS ──────────────────────────────────────
+function FollowRequestsScreen({onBack,accent}){
+  const a=accent||C.teal;
+  const [reqs,setReqs]=React.useState(FOLLOW_REQS);
+  const confirm=id=>setReqs(r=>r.filter(x=>x.id!==id));
+  const deny=id=>setReqs(r=>r.filter(x=>x.id!==id));
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:'#fff',overflow:'hidden'}}>
+    <StatusBar/>
+    <BackBtn onBack={onBack} label="Follow Requests"/>
+    <div className="scr" style={{flex:1,overflowY:'auto',padding:'8px 20px'}}>
+      {reqs.length===0&&<div style={{textAlign:'center',padding:'60px 0',fontFamily:'Poppins',fontSize:15,color:C.muted}}>No pending requests 🎉</div>}
+      {reqs.map(r=><div key={r.id} style={{display:'flex',alignItems:'center',gap:12,padding:'12px 0',borderBottom:`1px solid ${C.surface}`}}>
+        <Avi src={r.av} size={50}/>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:'Poppins',fontSize:15,color:C.ink,fontWeight:500}}>{r.name}</div>
+          <div style={{fontFamily:'Poppins',fontSize:11,color:C.muted}}>@{r.handle} · {r.mutual} mutual friends</div>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <button onClick={()=>confirm(r.id)} style={{height:32,padding:'0 12px',borderRadius:8,background:a,border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:12,color:'#fff',fontWeight:500}}>Confirm</button>
+          <button onClick={()=>deny(r.id)} style={{height:32,padding:'0 12px',borderRadius:8,background:C.surface,border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:12,color:C.ink}}>Deny</button>
+        </div>
+      </div>)}
+    </div>
+  </div>;
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────
+function SettingsScreen({onBack,accent}){
+  const a=accent||C.teal;
+  const sections=[
+    {title:'Account',items:['Edit Profile','Change Password','Email & Phone','Privacy']},
+    {title:'Notifications',items:['Push Notifications','Email Notifications','SMS Alerts']},
+    {title:'Privacy & Security',items:['Account Privacy','Two-Factor Auth','Blocked Users','Close Friends']},
+    {title:'Support',items:['Help Center','Report a Problem','Terms of Service']},
+  ];
+  const [toggles,setToggles]=React.useState({Push:true,Email:false,SMS:false,'Two-Factor':false,'Account Privacy':true});
+  const toggle=k=>setToggles(t=>({...t,[k]:!t[k]}));
+  const hasToggle=k=>Object.keys(toggles).some(t=>k.includes(t));
+  const togKey=k=>Object.keys(toggles).find(t=>k.includes(t));
+  return <div style={{flex:1,display:'flex',flexDirection:'column',background:C.surface,overflow:'hidden'}}>
+    <div style={{background:'#fff'}}><StatusBar/><BackBtn onBack={onBack} label="Settings"/></div>
+    {/* profile card */}
+    <div style={{background:'#fff',margin:'8px 0',padding:'16px 20px',display:'flex',alignItems:'center',gap:12}}>
+      <Avi src={ME} size={56} ring={a}/>
+      <div>
+        <div style={{fontFamily:'Poppins',fontSize:16,fontWeight:500,color:C.ink}}>Alex Morgan</div>
+        <div style={{fontFamily:'Poppins',fontSize:12,color:C.muted}}>@alexmorgan</div>
+      </div>
+    </div>
+    <div className="scr" style={{flex:1,overflowY:'auto'}}>
+      {sections.map(s=><div key={s.title} style={{marginBottom:8}}>
+        <div style={{padding:'10px 20px 6px',fontFamily:'Poppins',fontSize:12,color:C.muted,textTransform:'uppercase',letterSpacing:0.5}}>{s.title}</div>
+        <div style={{background:'#fff'}}>
+          {s.items.map((item,i)=>{
+            const hasTog=hasToggle(item);const tk=togKey(item);
+            return <div key={item} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'14px 20px',borderBottom:i<s.items.length-1?`1px solid ${C.surface}`:'none',cursor:'pointer'}}>
+              <span style={{fontFamily:'Poppins',fontSize:14,color:C.ink}}>{item}</span>
+              {hasTog?<div onClick={()=>toggle(tk)} style={{width:44,height:24,borderRadius:12,background:toggles[tk]?a:C.hair,position:'relative',cursor:'pointer',transition:'background 0.2s'}}>
+                <div style={{position:'absolute',top:2,left:toggles[tk]?20:2,width:20,height:20,borderRadius:'50%',background:'#fff',transition:'left 0.2s',boxShadow:'0 1px 3px rgba(0,0,0,0.2)'}}/>
+              </div>:Ic.chevron()}
+            </div>;
+          })}
+        </div>
+      </div>)}
+      <div style={{padding:'16px 20px 32px'}}>
+        <button onClick={onBack} style={{width:'100%',height:50,borderRadius:12,background:'rgba(237,28,36,0.08)',border:'none',cursor:'pointer',fontFamily:'Poppins',fontSize:15,color:'rgb(237,28,36)',fontWeight:500}}>Log Out</button>
+      </div>
+    </div>
+  </div>;
+}
+
+// ─── APP SHELL ────────────────────────────────────────────
+function App(){
+  const [tweaks,setTweaks]=React.useState(()=>{try{const s=localStorage.getItem('yoz_tweaks2');if(s)return{...TWEAKS,...JSON.parse(s)};}catch(e){}return TWEAKS;});
+  const [tweaksOpen,setTweaksOpen]=React.useState(false);
+  const [tweaksEnabled,setTweaksEnabled]=React.useState(false);
+  const accentObj=ACCENTS[tweaks.accent]||ACCENTS.teal;
+  const accent=accentObj.base;
+
+  // navigation stack
+  const [stack,setStack]=React.useState(()=>{
+    try{const s=localStorage.getItem('yoz_stack');if(s)return JSON.parse(s);}catch(e){}
+    return['splash'];
+  });
+  const [chatUser,setChatUser]=React.useState(null);
+  const [tab,setTab]=React.useState('home');
+  const [feed,setFeed]=React.useState(FEED_INIT);
+  const [storyIdx,setStoryIdx]=React.useState(null);
+  const [callOpen,setCallOpen]=React.useState(false);
+  const [forgotStep,setForgotStep]=React.useState(0); // 0=email,1=code,2=reset
+
+  React.useEffect(()=>{try{localStorage.setItem('yoz_stack',JSON.stringify(stack));}catch(e){}}, [stack]);
+  React.useEffect(()=>{try{localStorage.setItem('yoz_tweaks2',JSON.stringify(tweaks));}catch(e){}}, [tweaks]);
+
+  // tweaks protocol
+  React.useEffect(()=>{
+    const h=e=>{if(!e.data)return;if(e.data.type==='__activate_edit_mode'){setTweaksEnabled(true);setTweaksOpen(true);}if(e.data.type==='__deactivate_edit_mode'){setTweaksEnabled(false);setTweaksOpen(false);}};
+    window.addEventListener('message',h);
+    window.parent.postMessage({type:'__edit_mode_available'},'*');
+    return()=>window.removeEventListener('message',h);
+  },[]);
+  const updateTweak=(k,v)=>{const n={...tweaks,[k]:v};setTweaks(n);window.parent.postMessage({type:'__edit_mode_set_keys',edits:{[k]:v}},'*');};
+
+  const push=s=>setStack(p=>[...p,s]);
+  const pop=()=>setStack(p=>p.length>1?p.slice(0,-1):p);
+  const goTo=s=>setStack([s]);
+  const screen=stack[stack.length-1];
+
+  const handleTab=(id)=>{
+    setTab(id);
+    if(id==='home')goTo('home');
+    else if(id==='chat')goTo('chatList');
+    else if(id==='create')push('createPost');
+    else if(id==='search')goTo('search');
+    else if(id==='profile')goTo('profile');
+  };
+
+  const onLike=id=>setFeed(f=>f.map(p=>p.id===id?{...p,liked:!p.liked,likes:p.likes+(p.liked?-1:1)}:p));
+  const onSave=id=>setFeed(f=>f.map(p=>p.id===id?{...p,saved:!p.saved}:p));
+
+  // render screen content
+  const renderScreen=()=>{
+    if(screen==='splash') return <SplashScreen onDone={()=>goTo('onboarding')}/>;
+    if(screen==='onboarding') return <OnboardingScreen onFinish={()=>goTo('home')} accent={accent}/>;
+    if(screen==='forgotPw') return <ForgotPasswordScreen onBack={pop} onNext={()=>push('verifyCode')}/>;
+    if(screen==='verifyCode') return <VerifyCodeScreen onBack={pop} onNext={()=>push('resetPw')}/>;
+    if(screen==='resetPw') return <ResetPasswordScreen onBack={pop} onDone={()=>goTo('home')}/>;
+    if(screen==='home') return <HomeFeed feed={feed} onLike={onLike} onSave={onSave} onStory={i=>{setStoryIdx(i);}} onTab={handleTab} tab={tab} accent={accent} push={push}/>;
+    if(screen==='search') return <SearchScreen onTab={handleTab} tab={tab} push={push} accent={accent}/>;
+    if(screen==='createPost') return <CreatePostScreen onBack={pop} accent={accent}/>;
+    if(screen==='profile') return <ProfileScreen onTab={handleTab} tab={tab} push={push} accent={accent}/>;
+    if(screen==='editProfile') return <EditProfileScreen onBack={pop} accent={accent}/>;
+    if(screen==='chatList') return <ChatListScreen onOpen={u=>{setChatUser(u);push('chatThread');}} onTab={handleTab} tab={tab} push={push} accent={accent}/>;
+    if(screen==='chatThread') return <ChatThreadScreen onBack={pop} onCall={()=>setCallOpen(true)} accent={accent} chatUser={chatUser}/>;
+    if(screen==='activity') return <ActivityScreen onBack={pop} push={push} accent={accent}/>;
+    if(screen==='followReqs') return <FollowRequestsScreen onBack={pop} accent={accent}/>;
+    if(screen==='settings') return <SettingsScreen onBack={pop} accent={accent}/>;
+    if(screen==='live') return <LiveStreamScreen onBack={pop} accent={accent}/>;
+    return <HomeFeed feed={feed} onLike={onLike} onSave={onSave} onStory={i=>setStoryIdx(i)} onTab={handleTab} tab={tab} accent={accent} push={push}/>;
+  };
+
+  const Phone=({ios})=>(
+    <div style={{
+      width:375, height:812, background:'#fff', borderRadius:ios?52:20,
+      overflow:'hidden', position:'relative', display:'flex', flexDirection:'column',
+      boxShadow:'0 40px 80px rgba(0,0,0,0.35), 0 0 0 12px #1a1a1a, 0 0 0 14px #2a2a2a',
+      flexShrink:0,
+    }}>
+      <SlideView key={screen} direction={stack.length>1?'push':'back'}>
+        {renderScreen()}
+      </SlideView>
+      {storyIdx!==null&&<StoryViewer startIndex={storyIdx} onClose={()=>setStoryIdx(null)} accent={accent}/>}
+      {callOpen&&<IncomingCallScreen onAccept={()=>setCallOpen(false)} onEnd={()=>setCallOpen(false)} accent={accent}/>}
+    </div>
+  );
+
+  const navChips=[
+    ['splash','Splash'],['onboarding','Onboarding'],['home','Home'],
+    ['search','Search'],['createPost','Create Post'],['chatList','Chat'],
+    ['profile','Profile'],['activity','Activity'],['followReqs','Follow Reqs'],
+    ['settings','Settings'],['live','Live'],['forgotPw','Forgot Pw'],
+  ];
+
+  return <div style={{minHeight:'100vh',padding:'48px 32px 80px',display:'flex',flexDirection:'column',alignItems:'center',background:'radial-gradient(ellipse at top,#f5f3ef 0%,#e8e6e1 100%)'}}>
+    {/* header */}
+    <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:28}}>
+      <div style={{width:44,height:44,borderRadius:12,background:accent,display:'flex',alignItems:'center',justifyContent:'center'}}>{Ic.logo('#fff')}</div>
+      <div>
+        <div style={{fontSize:22,fontWeight:500,color:C.ink}}>Yozily</div>
+        <div style={{fontSize:12,color:C.muted}}>Interactive prototype · {stack.join(' › ')}</div>
+      </div>
+    </div>
+    {/* nav chips */}
+    <div style={{display:'flex',gap:6,marginBottom:40,flexWrap:'wrap',justifyContent:'center',maxWidth:900}}>
+      {navChips.map(([id,lbl])=><button key={id} onClick={()=>{if(id==='forgotPw'){setStack(['forgotPw']);setForgotStep(0);}else goTo(id);}} style={{padding:'7px 14px',borderRadius:20,fontSize:12,fontFamily:'Poppins',border:'none',cursor:'pointer',background:screen===id?accent:'#fff',color:screen===id?'#fff':C.ink,boxShadow:screen===id?'none':'0 1px 3px rgba(0,0,0,0.07)',transition:'all 0.15s'}}>{lbl}</button>)}
+      <button onClick={()=>setCallOpen(true)} style={{padding:'7px 14px',borderRadius:20,fontSize:12,fontFamily:'Poppins',border:`1px solid ${accent}`,cursor:'pointer',background:'#fff',color:accent}}>📞 Call overlay</button>
+      {stack.length>1&&<button onClick={pop} style={{padding:'7px 14px',borderRadius:20,fontSize:12,fontFamily:'Poppins',border:`1px solid ${C.ink}`,cursor:'pointer',background:'#fff',color:C.ink}}>← Back</button>}
+    </div>
+    {/* dual phones */}
+    <div style={{display:'flex',gap:64,alignItems:'flex-start',flexWrap:'wrap',justifyContent:'center'}}>
+      {[true,false].map(ios=><div key={String(ios)} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:16}}>
+        <Phone ios={ios}/>
+        <div style={{fontSize:11,textTransform:'uppercase',letterSpacing:1.5,color:C.muted,fontWeight:500}}>{ios?'iOS':'Android'}</div>
+      </div>)}
+    </div>
+    <div style={{marginTop:48,maxWidth:580,textAlign:'center',color:C.muted,fontSize:12,lineHeight:'18px'}}>
+      Both phones share one state. Tap the nav chips to jump to any screen, or use the in-app tab bar and back buttons to navigate naturally. Tap a story ring on the home feed to open the story viewer.
+    </div>
+
+    {/* tweaks panel */}
+    {tweaksEnabled&&tweaksOpen&&<div style={{position:'fixed',right:24,bottom:24,width:260,background:'#fff',borderRadius:16,padding:18,boxShadow:'0 20px 60px rgba(0,0,0,0.15)',fontFamily:'Poppins',zIndex:1000}}>
+      <div style={{display:'flex',alignItems:'center',marginBottom:14}}>
+        <div style={{fontWeight:600,fontSize:15,flex:1}}>Tweaks</div>
+        <button onClick={()=>setTweaksOpen(false)} style={{background:'none',border:'none',cursor:'pointer',color:'#888',fontSize:18}}>×</button>
+      </div>
+      <div style={{fontSize:11,color:C.muted,marginBottom:6,textTransform:'uppercase',letterSpacing:.5}}>Accent color</div>
+      <div style={{display:'flex',gap:8,marginBottom:14}}>
+        {Object.entries(ACCENTS).map(([k,v])=><button key={k} onClick={()=>updateTweak('accent',k)} style={{width:34,height:34,borderRadius:'50%',background:v.base,border:tweaks.accent===k?'3px solid #000':'3px solid transparent',cursor:'pointer'}}/>)}
+      </div>
+      <div style={{fontSize:11,color:'#888',lineHeight:'16px'}}>Changes persist on reload.</div>
+    </div>}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+<style>
+  @keyframes typing{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+  .stage-input::placeholder{color:rgb(151,151,151);}
+  .scr{scrollbar-width:none;-ms-overflow-style:none;}
+</style>
+</body>
+</html>
